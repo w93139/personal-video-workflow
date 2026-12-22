@@ -1,0 +1,4 @@
+interface:
+  display_name: "个人视频创作与迁移"
+  short_description: "对话共创剧本、拆镜和审片，衔接奇镜、外部素材与本地 Remotion 动效"
+  default_prompt: "用 $goodcase-qijing 根据这段创意写剧本并拆镜，先只出方案，不生成。"

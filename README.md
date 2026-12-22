@@ -1,0 +1,31 @@
+# 个人视频工作流
+
+把一句创意拆成剧本和镜头，按预算选择生成或本地剪辑，保留镜号、可编辑素材和审片记录。适用于 macOS 上的 Codex。复杂创作先确认方案和消耗，简单任务可以直接开始。
+
+## 新 Mac 安装
+
+准备 Git、Node 24+、npm、Codex 和 ego lite。整套安装还需要 Python 3.12、Swift、FFmpeg 和 FFprobe。详见[换机先读](换机先读.md)。
+
+    git clone https://github.com/w93139/personal-video-workflow.git
+    cd personal-video-workflow
+    zsh 安装整套工作流.command --all
+
+只装协调技能、GoodCase 和奇镜可选 `--mcp`。只用本地剪辑和喂鱼技能可选 `--local`。安装结束后重开 Codex，奇镜需在 ego lite 自行登录。首次安装需要联网，实际生成可能消耗平台积分。
+
+## 从一个镜头开始
+
+> 一列火车驶出隧道，窗里的人终于看清对面座位。请拆成 12 秒的三个镜头，写清声音和切点，先给方案，不生成。
+
+- [导演和拆镜](skills/goodcase-qijing/references/directing.md)与[时间线示例](skills/goodcase-qijing/references/timeline.md)用于规划、核对时长和复用素材。
+- [使用说明](使用说明.md)涵盖 GoodCase 公开案例查询、奇镜模型选择、参考图、审片和预算内返工。
+- [工程交接](skills/goodcase-qijing/references/portable.md)支持整理镜头表和本地素材供 LibTV 等平台使用，未实现 LibTV 自动提交。
+
+## 更新和隐私
+
+在已克隆的目录运行 `git pull --ff-only`。依赖或安装脚本变更时重跑原安装命令，随后重新打开 Codex。仓库不传递登录状态、任务历史、素材、模型、成片或积分授权。克隆不会开启自动上传。
+
+## 许可与来源
+
+Copyright © 2026 w93139。本仓库原创代码与文档采用 [GPL-3.0-only](LICENSE)。本项目独立维护，各平台名称、案例及第三方软件归原权利人所有。
+
+[喂鱼（sakuraoxo）· weiyu-vibevideo-skills](https://github.com/sakuraoxo-clio/weiyu-vibevideo-skills) 由可选安装流程单独获取，保留 CC BY-NC-SA 4.0、NOTICE 及第三方素材许可，限个人非商业使用。GoodCase 方法参考及作者链接列在导演和拆镜说明中。Remotion 等组件遵循各自许可。
