@@ -26,7 +26,7 @@ async function connect(id,file,names) {
   }
 }
 try {
-  const q=await connect('qijing-personal','server.mjs',['canvas','canvas_status','generate_images','generate_video','review_media','record_review','rank_models'])
+  const q=await connect('qijing-personal','server.mjs',['canvas','canvas_status','generate_images','generate_video','review_media','record_review','record_decision','finish_production','rank_models'])
   const g=await connect('goodcase','goodcase.mjs',['search_cases','get_case','get_retests'])
   console.log('本机最近任务数',(await q('canvas_status',{})).recent.length)
   const {items}=await g('search_cases',{category:'video',q:'电影感',take:3})

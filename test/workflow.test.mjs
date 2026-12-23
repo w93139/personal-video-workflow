@@ -3,17 +3,17 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Fake } from './fake.mjs'
+import { Fake,withQuote } from './fake.mjs'
 import { Store } from '../lib/store.mjs'
 import { Workflow } from '../lib/workflow.mjs'
 import { Bridge, mediaUrl } from '../lib/bridge.mjs'
 
-const run='test-run', init={run,title:'测试'}, one={run,items:[{key:'blue',prompt:'一幅蓝衣琴师'}]}
+const run='test-run', init={run,title:'测试',workflowMode:'explore',budget:100}, one={run,items:[{key:'blue',prompt:'一幅蓝衣琴师'}]}
 function setup(t) {
   const dir=mkdtempSync(join(tmpdir(),'qijing-test-'))
   let store=new Store(dir)
   const fake=new Fake()
-  const call=(name,args)=>new Workflow(store,fake).call(name,args)
+  const call=(name,args)=>withQuote((n,a)=>new Workflow(store,fake).call(n,a),name,args)
   t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true})})
   return {fake,call,dir,store,restart(){store.close();store=new Store(dir)},
     open:(params={})=>call('canvas',{...init,...params}),images:(args=one)=>call('generate_images',args),
@@ -215,7 +215,7 @@ test('新建回应丢失，原编号复用同一个画布',async t=>{
 })
 test('仅明确指定追加，原节点保持原样',async t=>{
   const s=setup(t);await s.role();const old=await s.status();const saved=structuredClone([...s.fake.projects.values()][0].doc.snapshot)
-  await s.call('canvas',{run:'new',appendTo:old.url});await s.images({...one,run:'new'})
+  await s.call('canvas',{run:'new',appendTo:old.url,workflowMode:'explore',budget:100});await s.images({...one,run:'new'})
   assert.equal(s.fake.projects.size,1);const doc=[...s.fake.projects.values()][0].doc.snapshot
   assert.deepEqual(doc.nodes[0],saved.nodes[0]);assert.equal(doc.nodes.length,2)
   await assert.rejects(s.call('canvas',{run:'no',appendTo:'https://example.org/canvas/a'}))

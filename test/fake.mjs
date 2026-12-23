@@ -77,3 +77,10 @@ export class Fake {
     throw Error('Unexpected request: '+method+' '+path)
   }
 }
+
+// Exercise the public preview and submission path in existing offline scenarios.
+export async function withQuote(call,name,args) {
+  if (!['generate_images','generate_video'].includes(name)||args.preview) return call(name,args)
+  const {quoteId}=await call(name,{...args,preview:true})
+  return call(name,{...args,quoteId,authorization:'离线测试授权'})
+}

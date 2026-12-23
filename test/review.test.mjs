@@ -5,21 +5,21 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Store} from '../lib/store.mjs'
 import {Workflow} from '../lib/workflow.mjs'
-import {Fake} from './fake.mjs'
+import {Fake,withQuote} from './fake.mjs'
 import {digest} from '../lib/canvas.mjs'
 
 async function fixture(t,budget=500) {
   const dir=mkdtempSync(join(tmpdir(),'qijing-review-')),b=new Fake(),run='unit'
   let store=new Store(dir)
   t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true})})
-  const call=(name,args={})=>new Workflow(store,b).call(name,{run,...args})
+  const call=(name,args={})=>withQuote((n,a)=>new Workflow(store,b).call(n,a),name,{run,...args})
   const probe=b.probe.bind(b)
   b.probe=async(kind,url,preview)=>{
     const info=await probe(kind)
     if(preview?.review) info.frames=(kind==='video'?preview.times??[0,.7,1.4,2.1,2.8,3.5,4.2,4.99]:[null]).map(time=>({time,data:'anBn'}))
     return info
   }
-  await call('canvas',{title:'离线测试',budget})
+  await call('canvas',{title:'离线测试',budget,workflowMode:'explore'})
   const inspect=(key,times)=>call('review_media',{key,times})
   const judge=async(key,decision='pass',notes='构图稳定，服饰与基准一致')=>{
     const {reviewId}=await inspect(key)
