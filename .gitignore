@@ -1,6 +1,7 @@
 # Deny by default. The same folder may contain private film projects.
 /*
 !/.gitignore
+!/AGENTS.md
 !/LICENSE
 !/README.md
 !/使用说明.md
