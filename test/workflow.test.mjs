@@ -20,8 +20,45 @@ function setup(t) {
     status:(verify=false)=>call('canvas_status',{run,verify}),
     async role() { await this.open();await this.images();fake.finish(fake.queue[0]);return (await this.status(true)).jobs[0].nodeId }}
 }
+test('默认 HappyWan 标准版，报价按全价预留，预算不足不降级，明确指定优先',async t=>{
+  const s=setup(t),rank=args=>s.call('rank_models',{kind:'video',seconds:5,...args})
+  for (const priority of ['balanced','quality','economy']) {
+    const q=await rank({priority,budget:30,cases:[
+      {slug:'sample',sourcePublishedAt:'2026-09-01',recommendedModels:['Seedance 2.0','HappyWan']}]})
+    assert.equal(q.recommended,'HappyWan')
+    assert.equal(q.release.released,null)
+    assert.equal(q.caseReviews[0].status,'releaseUnknown')
+    assert.deepEqual(q.candidates.map(c=>[c.model,c.estimated,c.reserve]),[['HappyWan',18,30]])
+  }
+  assert.equal((await rank({budget:30,otherReserve:0.01})).recommended,null)
+  assert.equal((await rank({lockedModel:'HappyWan'})).recommended,'HappyWan')
+  assert.equal((await rank({lockedModel:'Seedance 2.0'})).recommended,'Seedance 2.0')
+  assert.equal((await rank({generation:'2.5'})).recommended,'Seedance 2.5')
+  await assert.rejects(rank({generation:'2.0',lockedModel:'HappyWan'}),/不符/)
+  assert.equal(s.fake.projects.size,0)
+})
+test('默认视频报价、画布和提交一致，恢复旧编号保留原型号',async t=>{
+  const s=setup(t),firstFrame=await s.role()
+  const args={run,firstFrame,key:'film',prompt:'推镜'}
+  const preview=await s.call('generate_video',{...args,preview:true})
+  assert.equal(preview.items[0].model,'HappyWan')
+  assert.equal(preview.items[0].estimate,18)
+  assert.equal(preview.items[0].reserve,30)
+  assert.equal(s.fake.posts.length,1)
+  await s.call('generate_video',args)
+  const body=s.fake.posts[1]
+  assert.equal(body.model,'happywan')
+  assert.equal(body.resolution,'720p')
+  assert.equal(s.fake.projects.get(body._meta.projectId).doc.snapshot.nodes[1].data.model,'HappyWan')
+  const old={...args,key:'old',prompt:'拉远'}
+  await s.call('generate_video',{...old,model:'Seedance 2.0'})
+  s.restart()
+  await s.call('generate_video',old)
+  await assert.rejects(s.call('generate_video',{...old,model:'HappyWan'}),/参数不同/)
+  assert.equal(s.fake.posts.length,3)
+})
 test('排序遵守锁定和预算边界，默认均衡，质量模式无证据按配置偏好',async t=>{
-  const s=setup(t),rank=args=>s.call('rank_models',{kind:'video',seconds:10,...args})
+  const s=setup(t),rank=args=>s.call('rank_models',{kind:'video',generation:'2.0',seconds:10,...args})
   const std='Seedance 2.0',fast=std+' fast'
   assert.equal((await rank({budget:99,priority:'quality'})).recommended,std)
   assert.equal((await rank({})).priority,'balanced')
@@ -37,7 +74,7 @@ test('只用同案例同版本的最新可比人工复测，不用单边、自�
   const row={slug:'a',model:std,status:'completed',automaticOnly:false,finalScore:70,testedAt:'2026-06-01T00:00:00Z'}
   const retests=[row,{...row,model:fast,automaticOnly:true},{...row,model:fast,status:'failed'},
     {...row,model:fast,slug:'b'},{...row,model:'Seedance 2.5'},{...row,finalScore:95,testedAt:'2026-03-01T00:00:00Z'}]
-  const rank=()=>s.call('rank_models',{kind:'video',retests})
+  const rank=()=>s.call('rank_models',{kind:'video',generation:'2.0',retests})
   assert.equal((await rank()).candidates[0].score,null)
   retests.push({...row,model:fast,finalScore:90})
   const result=await rank()
@@ -51,7 +88,7 @@ test('新版公开前、当天、日期不明和未接入型号不加分，推�
   const item=(slug,sourcePublishedAt,recommendedModels=[std])=>({slug,sourcePublishedAt,recommendedModels})
   const cases=[item('old','2026-06-10'),item('same','2026-08-01T01:00:00+08:00'),item('unknown',null),
     item('prior','2026-01-02'),item('future','2099-08-15'),item('other','2026-09-01',['Seedance 2.5','Seedance'])]
-  const rank=(params={})=>s.call('rank_models',{kind:'video',cases,...params})
+  const rank=(params={})=>s.call('rank_models',{kind:'video',generation:'2.0',cases,...params})
   const initial=await rank()
   assert.deepEqual(initial.caseReviews.map(r=>r.status),['beforeSuccessor','launchDay','undated','dateConflict','dateConflict','noExactMatch'])
   assert.equal(initial.recommended,fast)
@@ -69,7 +106,7 @@ test('老案例的新复测独立生效，均衡允许 3 分价差，质量看�
   const row={slug:'old',model:std,status:'completed',automaticOnly:false,finalScore:93,testedAt:'2026-10-01T00:00:00Z'}
   const cases=[{slug:'old',sourcePublishedAt:'2026-04-02',recommendedModels:[std]},
     {slug:'new',sourcePublishedAt:'2026-09-02',recommendedModels:[fast]}]
-  const rank=(priority,score)=>s.call('rank_models',{kind:'video',priority,cases,
+  const rank=(priority,score)=>s.call('rank_models',{kind:'video',generation:'2.0',priority,cases,
     retests:score?[row,{...row,model:fast,finalScore:score}]:[]})
   assert.equal((await rank('quality')).recommended,fast)
   assert.equal((await rank('balanced',90)).recommended,fast)
@@ -119,7 +156,7 @@ test('沿用原任务的合计预留，禁止覆盖预算及绕过未知回执',
   const s=setup(t),args={run,kind:'video',seconds:10}
   await s.open({budget:99});await s.images()
   const q=await s.call('rank_models',args)
-  assert.equal(q.reserved,.66);assert.equal(q.recommended,'Seedance 2.0 fast')
+  assert.equal(q.reserved,.66);assert.equal(q.recommended,'HappyWan')
   await assert.rejects(s.call('rank_models',{...args,budget:200}),/原预算/)
   s.fake.lost='unseen';await s.images({run,items:[{key:'second',prompt:'二'}]})
   await assert.rejects(s.call('rank_models',args),/回执/)

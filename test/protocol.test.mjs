@@ -12,17 +12,20 @@ test('使用干净的个人目录启动 MCP，离线排序不建项目，拒绝�
   const client=new Client({name:'qijing-stdio-test',version:'2.0.0'})
   try {
     await client.connect(new StdioClientTransport({command:process.execPath,args:[fileURLToPath(new URL('../server.mjs',import.meta.url))],env:{HOME:dir}}))
-    assert.equal(client.getServerVersion().version,'2.2.0')
+    assert.equal(client.getServerVersion().version,'2.3.0')
     const {tools}=await client.listTools()
     assert.deepEqual(tools.map(t=>t.name),['rank_models','canvas','generate_images','generate_video','review_media','record_review','record_decision','finish_production','canvas_status'])
     assert.equal(tools[0].annotations.readOnlyHint,true)
     const call=(name,args)=>client.callTool({name,arguments:args})
-    const rank=await call('rank_models',{kind:'video',budget:100,seconds:10,otherReserve:3.4106})
+    const defaultRank=await call('rank_models',{kind:'video'})
+    assert.equal(JSON.parse(defaultRank.content[0].text).recommended,'HappyWan')
+    assert.ok(tools.find(t=>t.name==='generate_video').inputSchema.properties.model.enum.includes('HappyWan'))
+    const rank=await call('rank_models',{kind:'video',generation:'2.0',budget:100,seconds:10,otherReserve:3.4106})
     const result=JSON.parse(rank.content[0].text)
     assert.equal(result.recommended,'Seedance 2.0 fast')
     assert.deepEqual(result.candidates.map(c=>c.totalWithReserves),[83.4106,102.4106])
     assert.equal(result.candidates[1].remaining,-2.4106)
-    const quality=await call('rank_models',{kind:'video',priority:'quality',cases:[{slug:'case1',
+    const quality=await call('rank_models',{kind:'video',generation:'2.0',priority:'quality',cases:[{slug:'case1',
       sourcePublishedAt:'2026-10-01T14:30:00+08:00',recommendedModels:['Seedance 2.0 fast']}]})
     const selection=JSON.parse(quality.content[0].text)
     assert.equal(selection.priority,'quality')
@@ -44,7 +47,7 @@ test('使用干净的个人目录启动 MCP，离线排序不建项目，拒绝�
 
 test('真实 stdio 接口能返回审核画面、记录意见、报价返工和恢复旧版',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'qijing-review-stdio-'))
-  const client=new Client({name:'review-stdio',version:'2.2.0'})
+  const client=new Client({name:'review-stdio',version:'2.3.0'})
   try {
     const moduleUrl=path=>JSON.stringify(new URL(path,import.meta.url).href)
     const code=[

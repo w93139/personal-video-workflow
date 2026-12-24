@@ -37,6 +37,7 @@ try {
   const {sourcePublishedAt,recommendedModels}=detail
   const ranked=await q('rank_models',{kind:'video',cases:[{slug,sourcePublishedAt,recommendedModels}]})
   assert.equal(ranked.priority,'balanced')
+  assert.equal(ranked.recommended,'HappyWan')
   assert.equal(ranked.caseReviews[0].sourcePublishedAt,sourcePublishedAt)
   console.log('推荐时间核验',sourcePublishedAt,ranked.caseReviews[0].status,ranked.reason)
   console.log('已读取案例和提示词',detail.title,detail.url,'复测数',tests.count)

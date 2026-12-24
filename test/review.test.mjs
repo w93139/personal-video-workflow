@@ -60,7 +60,7 @@ test('有序多参和首尾帧准确落到画布和请求体，不能混用、�
   await assert.rejects(gen({lastFrame:a}),/首帧/)
   await assert.rejects(gen({referenceImages:[b,a],firstFrame:a}),/分开/)
   await assert.rejects(gen({referenceImages:[b,b]}),/重复/)
-  await assert.rejects(gen({referenceImages:Array.from({length:10},(_,i)=>'a'+i)}),/9 张/)
+  await assert.rejects(gen({model:'Seedance 2.0',referenceImages:Array.from({length:10},(_,i)=>'a'+i)}),/9 张/)
   await gen({referenceImages:[b,a]});await s.finish()
   assert.deepEqual(s.b.posts[2].referenceImages,s.b.queue.slice(0,2).map(t=>t.resultUrl).reverse())
   assert.deepEqual(s.b.posts[2].referenceImageLabels,['b','a']);assert.ok(!s.b.posts[2].firstFrameImage)
@@ -68,13 +68,13 @@ test('有序多参和首尾帧准确落到画布和请求体，不能混用、�
   await gen({key:'kf',firstFrame:a,lastFrame:b});await s.finish()
   assert.equal(s.b.posts[3].lastFrameImage,s.b.queue[1].resultUrl);assert.ok(!s.b.posts[3].referenceImages)
   assert.equal(s.doc().nodes[3].data.genTab,'keyframes');assert.deepEqual(s.doc().edges.map(e=>e.source),[b,a,a,b])
-  await gen({key:'legacy',firstFrame:a});const job=s.read().jobs.at(-1)
+  await gen({key:'legacy',model:'Seedance 2.0',firstFrame:a});const job=s.read().jobs.at(-1)
   assert.equal(job.signature,digest(['video',{prompt:args.prompt,ratio:'9:16',seconds:5,model:'Seedance 2.0',audio:true},[a]]))
 })
 
 test('审核后返工需改稿、预览并留足后续预算。保留旧版，断线重查不重复计费',async t=>{
   const s=await fixture(t,100),firstFrame=await s.image('role')
-  const gen=opts=>s.call('generate_video',{firstFrame,key:'take',prompt:'拔剑',...opts})
+  const gen=opts=>s.call('generate_video',{firstFrame,model:'Seedance 2.0',key:'take',prompt:'拔剑',...opts})
   await gen();await assert.rejects(s.inspect('take'),/完成/);await s.finish()
   const args={key:'take2',revisionOf:'take',prompt:'拔剑后定住，右手不换边',otherReserve:10}
   await assert.rejects(gen({...args,preview:true}),/revise/)
@@ -140,7 +140,7 @@ test('错误基准、在途预留、改稿前后版本和上游引用检查',asy
   const old=await s.image('道具','prop');await s.judge('道具','revise','护手形状错了')
   const items=[{key:'新道具',revisionOf:'道具',assetType:'prop',prompt:'圆形护手'}]
   await s.call('generate_video',{key:'试拍',prompt:'推镜',firstFrame:scene})
-  const q=await s.call('generate_images',{items,preview:true,otherReserve:50});assert.equal(q.withinBudget,false)
+  const q=await s.call('generate_images',{items,preview:true,otherReserve:70});assert.equal(q.withinBudget,false)
   const {revisionQuote}=await s.call('generate_images',{items,preview:true});await s.call('generate_images',{items,revisionQuote})
   const revised=(await s.finish()).jobs.at(-1);assert.notEqual(revised.nodeId,old)
   await assert.rejects(s.image('特写','storyboard',[revised.nodeId]),/视觉审核/)

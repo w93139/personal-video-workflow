@@ -1,9 +1,10 @@
-# 奇镜 MCP 2.2 专用操作
+# 奇镜 MCP 2.3 专用操作
 
 仅当实际使用奇镜时读取。历史预算和安装授权不能代替新一轮生成授权。
 
 ## 新素材的模型排序
 
+- 新视频默认 HappyWan 标准版 720p。未指定型号或代际时不传 generation，按 rank_models 的推荐显式传 model。预算不足或账号不可用时暂停，禁止自行换型号。沿用旧编号时保留原型号。当前会话工具没有 HappyWan 时使用安装目录的 node client.mjs。
 - 支持 GPT-Image-2.6 Flare / Sunburst（含 2K、max）及 Seedance 2.5。指定 2.6 图片但未指定档位时传 generation=2.6，质量模式默认 Sunburst。指定 2.5 视频时锁定 Seedance 2.5，要求 1080 超分时锁定 Seedance 2.5 超分1080p，生成时原样传 model。未刷新工具时使用安装目录 node client.mjs 逐步调用。旧任务不改型号。
 - 新素材默认均衡 priority=balanced，用户要求质量优先时用 priority=quality，整次任务沿用其选择。草稿和探索分镜用 stage=draft，定妆、成片首帧和视频用 stage=final。先调用 rank_models，用户指定型号时传 lockedModel。复杂或高成本视频先展示创意、分镜、排序依据和估价，用户确认后才制作。
 - 仅估算视频时用 kind=video、seconds、budget 和 otherReserve 离线比较，不用开画布。已有 run 时传 run 并省略 budget，otherReserve 只留给尚未记入任务的后续步骤。图片用 kind=image、run 和同一批新 items，省略 model 与 repeat，只询价。已有编号和在途任务先查 canvas_status，不因新排名更改原参数。
