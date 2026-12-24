@@ -20,6 +20,21 @@ function setup(t) {
     status:(verify=false)=>call('canvas_status',{run,verify}),
     async role() { await this.open();await this.images();fake.finish(fake.queue[0]);return (await this.status(true)).jobs[0].nodeId }}
 }
+test('项目检索覆盖早期记录，按字面匹配，未命中也不启动浏览器',async t=>{
+  const s=setup(t)
+  s.fake.login=async()=>assert.fail('本机查找不能登录')
+  s.fake.request=async()=>assert.fail('本机查找不能联网')
+  s.store.save({id:'old-take',title:'雨夜_100%',project:'canvasA',url:'https://qijing.kjjhz.cn/canvas/canvasA',jobs:[]})
+  for (let i=0;i<12;i++) s.store.save({id:'recent'+i,title:'雨夜',jobs:[]})
+  const find=async query=>(await s.call('canvas_status',{query})).recent.map(r=>r.run)
+  assert.equal((await find()).length,10)
+  assert.equal((await find('雨夜')).length,13)
+  for (const query of ['_100%',' OLd-take ','canvasa','https://qijing.kjjhz.cn/canvas/canvasA'])
+    assert.deepEqual(await find(query),['old-take'])
+  assert.deepEqual(await find('无结果'),[])
+  for (const opts of [{run},{reopen:true},{verify:true},{previews:true},{resumeLogin:true}])
+    await assert.rejects(s.call('canvas_status',{query:'雨夜',...opts}),/仅检索本机/)
+})
 test('默认 HappyWan 标准版，报价按全价预留，预算不足不降级，明确指定优先',async t=>{
   const s=setup(t),rank=args=>s.call('rank_models',{kind:'video',seconds:5,...args})
   for (const priority of ['balanced','quality','economy']) {

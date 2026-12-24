@@ -8,7 +8,7 @@ import { schemas,descriptions } from './lib/schemas.mjs'
 process.umask(0o077)
 const store=new Store()
 const app=new McpServer({name:'qijing-personal',version:'2.3.0'},{instructions:[
-  '奇镜个人画布助手。默认新建，只有用户明确指定才追加。新素材先用 rank_models 比较模型，遵守指定型号和预算，按推荐显式传 model 并先 preview。排序不代表生成授权。',
+  '奇镜个人画布助手。找项目优先使用 canvas_status 的 query 检索本机记录，核对云端状态时再传 run。默认新建，只有用户明确指定才追加。新素材先用 rank_models 比较模型，遵守指定型号和预算，按推荐显式传 model 并先 preview。排序不代表生成授权。',
   '每次新建 canvas 明确 workflowMode 和 budget。单项探索用 explore。正式多镜用 production，传已确认的 plan，不得以探索或另开任务绕过。用户选定、否决具体版本用 record_decision，助手 pass 不能代替用户确认。正式成片按镜号用 finish_production 验收。',
   '每批生成先 preview=true，再按相同参数回传 quoteId 和适用的费用授权原话 authorization，返工另传 revisionQuote。不得伪造确认，预算和授权分开。风险镜头 pilotShot 先通过审核和用户确认。',
   '新视频默认 HappyWan 标准版，除非用户指定其他型号或代际。超支或不可用时暂停。默认均衡 balanced，要求质量优先用 quality。GPT-Image-2.6 可传 generation=2.6。1080 超分锁定 Seedance 2.5 超分1080p，按实际后扣，等待超分并核验分辨率。优先查同类 GoodCase，传 cases 的 slug、sourcePublishedAt、recommendedModels 及有效 retests。区分历史推荐与实测，未接入版本不得替代。',
