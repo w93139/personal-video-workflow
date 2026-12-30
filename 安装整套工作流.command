@@ -21,7 +21,7 @@ for tool in git node npm ffmpeg ffprobe swift python3.12; do
   if ! command -v "$tool" >/dev/null; then missing+=("$tool"); fi
 done
 if [[ "$mode" == --all || "$mode" == --check ]]; then
-  for tool in codex ego-browser; do
+  for tool in codex; do
     if ! command -v "$tool" >/dev/null; then missing+=("$tool"); fi
   done
 fi

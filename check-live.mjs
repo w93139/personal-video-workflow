@@ -9,8 +9,18 @@ import { Bridge } from './lib/bridge.mjs'
 
 const root=realpathSync(import.meta.dirname)
 const skill='goodcase-qijing'
-assert.equal(realpathSync(join(homedir(),'.agents','skills',skill)),join(root,'skills',skill))
 const clients=[]
+async function checkLogin() {
+  const bridge=new Bridge()
+  await bridge.login()
+  console.log('奇镜已登录，当前通道',bridge.transport)
+}
+if (process.argv.includes('--login-only')) {
+  assert.ok(!process.argv.includes('--skip-login'),'登录检查选项不能同时使用。')
+  await checkLogin()
+  process.exit(0)
+}
+assert.equal(realpathSync(join(homedir(),'.agents','skills',skill)),join(root,'skills',skill))
 async function connect(id,file,names) {
   const {enabled,transport:t}=JSON.parse(execFileSync('codex',['mcp','get',id,'--json']))
   assert.ok(enabled && t.type==='stdio' && t.args.length===1 && realpathSync(t.args[0])===join(root,file))
@@ -26,7 +36,7 @@ async function connect(id,file,names) {
   }
 }
 try {
-  const q=await connect('qijing-personal','server.mjs',['canvas','canvas_status','generate_images','generate_video','review_media','record_review','record_decision','finish_production','rank_models'])
+  const q=await connect('qijing-personal','server.mjs',['canvas','canvas_status','generate_images','generate_video','review_media','record_review','record_decision','badcases','import_reference','download_asset','finish_production','rank_models'])
   const g=await connect('goodcase','goodcase.mjs',['search_cases','get_case','get_retests'])
   console.log('本机最近任务数',(await q('canvas_status',{})).recent.length)
   const {items}=await g('search_cases',{category:'video',q:'电影感',take:3})
@@ -42,8 +52,7 @@ try {
   console.log('推荐时间核验',sourcePublishedAt,ranked.caseReviews[0].status,ranked.reason)
   console.log('已读取案例和提示词',detail.title,detail.url,'复测数',tests.count)
   if (!process.argv.includes('--skip-login')) {
-    await new Bridge().login()
-    console.log('奇镜已登录。')
+    await checkLogin()
   } else console.log('跳过登录检查。')
   console.log('只读检查完成，无创建或生成请求。')
 } finally {for(const c of clients) await c.close()}

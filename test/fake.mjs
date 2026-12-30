@@ -61,12 +61,16 @@ export class Fake {
     if (path==='/api/credits/image-estimate') return {items:body.items.map(()=>({credits:this.quote}))}
     if (path.startsWith('/api/generate-')) {
       if (this.lost==='login') throw Object.assign(Error('登录失效'),{notSubmitted:true})
-      const {nodeId,projectId,gptRequestId}=body._meta
+      const {nodeId,projectId,gptRequestId,canvasScopeVersion,episodeId}=body._meta
       const type=path.endsWith('image')?'image':'video'
+      const staged=this.projects.get(projectId).doc.snapshot.nodes.find(n=>n.id===nodeId)
+      assert.equal(canvasScopeVersion,1)
+      assert.equal(staged?.type,type)
+      assert.equal(staged?.data.episodeId,episodeId)
       const id=gptRequestId||'vid_'+this.queue.length
       this.posts.push(structuredClone(body))
       if (this.lost==='unseen') throw Error('lost response')
-      this.queue.push({id,projectId,nodeId,userId:this.owner,type,status:'running'})
+      this.queue.push({id,projectId,nodeId,episodeId,userId:this.owner,type,status:'running'})
       if (this.lost===type) throw Error('lost response')
       return {_genTaskId:id}
     }

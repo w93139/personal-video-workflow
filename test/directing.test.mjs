@@ -59,6 +59,23 @@ test('非奇镜素材可以规划不同的生成时长，明确标记尚待平�
   p.assets[1].provider='qijing';assert.throws(()=>timeline(p),/整秒/)
 })
 
+test('Blender 本地预演按镜号交接工程附件和已有片段，不加入生成计划',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'handoff-blender-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const input=join(dir,'plan.json'),out=join(dir,'offline')
+  const p={provider:'blender',targetMs:1200,attachments:['机位.blend'],
+    assets:[{key:'shot',kind:'existing',ms:1200,file:'预演.mp4'}],
+    shots:[{id:'S02',asset:'shot',outMs:1200}]}
+  for(const name of ['机位.blend','预演.mp4']) writeFileSync(join(dir,name),'fixture-'+name)
+  writeFileSync(input,JSON.stringify(p))
+  assert.deepEqual(handoff(input,out),{files:2,shots:1,missing:[]})
+  const copied=JSON.parse(readFileSync(join(out,'project.json'),'utf8'))
+  assert.equal(copied.provider,'blender')
+  assert.equal(copied.shots[0].id,'S02')
+  assert.deepEqual(timeline(copied).videoPlan,[])
+  assert.equal(readFileSync(join(out,'机位.blend'),'utf8'),'fixture-机位.blend')
+})
+
 test('交接只保留镜头和本地文件，保持原编号和变速，不携带后台记录，不覆盖旧版',()=>{
   const dir=mkdtempSync(join(tmpdir(),'handoff-'))
   try {

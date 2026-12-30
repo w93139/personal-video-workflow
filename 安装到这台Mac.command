@@ -13,13 +13,14 @@ done
 [[ -n "$node_bin" ]] || fail '请先安装自带 Node 24 或更新版本的桌面应用，或安装 Node 24 以上版本。'
 [[ -f node_modules/@modelcontextprotocol/sdk/package.json && -f node_modules/zod/package.json ]] || fail '请在仓库根目录先运行 npm ci --ignore-scripts --no-audit --no-fund，再执行安装或检查。'
 "$node_bin" verify.mjs
+if command -v swiftc >/dev/null && xcode-select -p >/dev/null 2>&1; then
+  /bin/zsh 登录奇镜.command --check
+  "$node_bin" --input-type=module -e "import {checkLoginPipe} from './lib/session.mjs'; if(!checkLoginPipe()) throw Error('登录组件通信检查失败。')"
+elif [[ "${1:-}" != --check ]] && ! command -v aside >/dev/null; then
+  fail '请安装 Xcode 命令行工具以启用直连，或安装 Aside 作为备用。'
+fi
 if [[ "$#" -gt 0 && "$1" == --check ]]; then exit 0; fi
 command -v codex >/dev/null || fail '未找到 Codex。先安装并打开 Codex 桌面应用，再双击该文件。'
-if ! command -v ego-browser >/dev/null; then
-  print '请安装 ego lite 并完成首次设置，再双击本安装文件。无需同步旧电脑的浏览器数据。'
-  open 'https://lite.ego.app/'
-  exit 1
-fi
 "$node_bin" register.mjs
-print '安装完成。请在 ego lite 登录奇镜，在 Codex 新对话中使用 GoodCase 和奇镜。'
+print '安装完成。双击「登录奇镜.command」扫码直连。备用通道及画布实显验收需在 Aside 登录奇镜。'
 if [[ "$#" -eq 0 || "$1" != --no-open ]]; then codex app "$PWD"; fi

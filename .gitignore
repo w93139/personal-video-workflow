@@ -8,6 +8,7 @@
 !/换机先读.md
 !/安装到这台Mac.command
 !/安装整套工作流.command
+!/登录奇镜.command
 !/package.json
 !/package-lock.json
 !/server.mjs
@@ -27,6 +28,7 @@
 !/mac/restore.py
 !/mac/transcription.lock.txt
 !/mac/smoke.jsx
+!/mac/Login.swift
 !/skills/
 /skills/*
 !/skills/goodcase-qijing/
