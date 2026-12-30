@@ -10,15 +10,25 @@ import { Bridge } from './lib/bridge.mjs'
 const root=realpathSync(import.meta.dirname)
 const skill='goodcase-qijing'
 const clients=[]
-async function checkLogin() {
+async function checkLogin(directOnly=false) {
   const bridge=new Bridge()
-  await bridge.login()
+  await bridge.login(undefined,false,{directOnly})
   console.log('奇镜已登录，当前通道',bridge.transport)
 }
-if (process.argv.includes('--login-only')) {
-  assert.ok(!process.argv.includes('--skip-login'),'登录检查选项不能同时使用。')
-  await checkLogin()
-  process.exit(0)
+const directOnly=process.argv.includes('--direct-only')
+if (directOnly || process.argv.includes('--login-only')) {
+  if (process.argv.length!==3) {
+    console.error('登录检查选项不能同时使用。')
+    process.exit(2)
+  }
+  try {
+    await checkLogin(directOnly)
+    process.exit(0)
+  } catch (error) {
+    console.error(error.message)
+    // Only a confirmed missing or expired local login may start the QR flow.
+    process.exit(directOnly && error.canSignIn===true?3:1)
+  }
 }
 assert.equal(realpathSync(join(homedir(),'.agents','skills',skill)),join(root,'skills',skill))
 async function connect(id,file,names) {

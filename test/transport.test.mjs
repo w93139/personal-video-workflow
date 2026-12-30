@@ -9,6 +9,75 @@ const session=()=>'offline.test.value'
 const auth=(user=mockUser,extra={})=>Response.json({user,...extra})
 const noFallback=()=>assert.fail('不应切到浏览器')
 const authOnly=async()=>auth()
+const directLogin=b=>b.login(undefined,false,{directOnly:true})
+
+test('扫码前后只核对直连，只有本机缺少登录或正常到期时才允许打开扫码窗口',async()=>{
+  for (const [mode,message,allow] of [
+    ['missing',/没有已保存/,true],['expired',/已到期/,true],['network',/无法连接/,false],
+    ['replaced',/被替换/,false],['disabled',/停用/,false],['limit',/频繁/,false],
+    ['invalid',/无权/,false],['unavailable',/无法连接/,false],['locked',/钥匙串/,false],
+    ['unrecognized',/未能确认/,false],['malformed',/未能确认/,false],['damaged',/登录信息不可用/,false]
+  ]) {
+    let called=0,side=0
+    const bridge=new Bridge({session:({strict})=>{
+      assert.equal(strict,true)
+      if (mode==='locked') throw Error('钥匙串不可用')
+      if (mode==='damaged') return 'bad data'
+      return mode==='missing'?undefined:session()
+    },aside:()=>{side++; return {data:mockUser}},fetchImpl:async(url,options)=>{
+      called++
+      assert.equal(url,ORIGIN+'/api/auth/me')
+      assert.equal(options.method,'GET')
+      if (mode==='network') throw Error('private-data')
+      if (mode==='invalid') return auth({id:' '})
+      if (mode==='malformed') return new Response('private-data',{status:401})
+      const error=({disabled:'ACCOUNT_DISABLED',replaced:'SESSION_REPLACED',expired:'未登录，请先登录'})[mode]??'private-data'
+      return Response.json({error},{status:mode==='limit'?429:mode==='unavailable'?503:401})
+    }})
+    await assert.rejects(directLogin(bridge),error=>
+      message.test(error.message)&&Boolean(error.canSignIn)===allow&&!error.message.includes('private-data'))
+    assert.equal(called,['missing','locked','damaged'].includes(mode)?0:1)
+    assert.equal(side,0)
+    assert.equal(bridge.transport,undefined)
+    await assert.rejects(bridge.request('GET','/api/projects/demo'),/先核对/)
+  }
+  const ready=new Bridge({session,aside:noFallback,fetchImpl:authOnly})
+  await directLogin(ready)
+  assert.equal(ready.transport,'direct')
+  ready.getSession=()=>{throw Error('钥匙串不可用')}
+  await assert.rejects(directLogin(ready),/钥匙串/)
+  await assert.rejects(ready.request('GET','/api/projects/demo'),/先核对/)
+})
+
+test('没有直连登录时分清 Aside 未登录、不可用和被拒绝，保留账号限制',async()=>{
+  for (const [aside,message] of [
+    [async()=>({status:401,error:'login',expired:true}),/没有已保存的直连登录。Aside 也未登录/],
+    [async()=>({status:401,error:'login'}),/未能确认/],
+    [async()=>{throw Object.assign(Error('private-data'),{asideUnavailable:true})},/无法启动 Aside/],
+    [async()=>{throw Error('private-data')},/未能核实 Aside/],
+    [async()=>({status:401,error:'login',revoked:true}),/被替换/],
+    [async()=>({status:403,error:'login',disabled:true}),/已停用/],
+    [async()=>({status:429,error:'limit'}),/过于频繁/]
+  ]) {
+    const b=new Bridge({session:()=>undefined,aside,fetchImpl:noFallback})
+    await assert.rejects(b.login(),e=>message.test(e.message)&&!e.message.includes('private-data')&&!e.canSignIn)
+    assert.equal(b.transport,undefined)
+  }
+})
+
+test('Aside 登录检查能区分停用和被挤下线，不向工具转发原始账号信息',async()=>{
+  for (const [error,flag] of [['SESSION_REPLACED','revoked'],['ACCOUNT_DISABLED','disabled'],['未登录，请先登录','expired']]) {
+    let result,calls=0
+    const context=vm.createContext({URL,Buffer,console:{log:x=>{result=JSON.parse(x.slice('QJ_RESULT='.length))}},
+      fetch:async()=>{calls++;return Response.json({error,message:'private-data'},{status:401})}})
+    const code=asideScript(ORIGIN,{method:'GET',path:'/api/auth/me'})
+    await vm.runInContext('(async()=>{'+code+'})()',context)
+    assert.equal(calls,1)
+    assert.equal(result[flag],true)
+    assert.equal(result.notSubmitted,true)
+    assert.equal(JSON.stringify(result).includes('private-data'),false)
+  }
+})
 
 test('同一操作先直连一次核验账号，接口和会话均锁定到固定域名',async()=>{
   const calls=[]
@@ -40,7 +109,7 @@ test('连接缺失、到期、网络不可用时只在登录阶段选 Aside，�
       session:()=>mode==='none'?undefined:mode==='invalid'?'bad;\r\n':session(),
       fetchImpl:async()=>{
         if (mode==='unreachable') throw Error('offline')
-        if (mode==='expired') return Response.json({error:'login'},{status:401})
+        if (mode==='expired') return Response.json({error:'未登录，请先登录'},{status:401})
         assert.fail('没有合规会话时不发请求')
       },
       aside:async(origin,request)=>{
@@ -60,7 +129,7 @@ test('连接缺失、到期、网络不可用时只在登录阶段选 Aside，�
 })
 
 test('停用、被挤下线、限流、账号错误和模型无权限都不会换通道',async()=>{
-  for (const [status,error] of [[401,'ACCOUNT_DISABLED'],[401,'SESSION_REPLACED'],[403,'disabled'],[429,'slow']]) {
+  for (const [status,error] of [[401,'ACCOUNT_DISABLED'],[401,'SESSION_REPLACED'],[401,'unknown'],[403,'disabled'],[429,'slow']]) {
     const b=new Bridge({session,aside:noFallback,fetchImpl:async()=>Response.json({error},{status})})
     await assert.rejects(b.login())
   }

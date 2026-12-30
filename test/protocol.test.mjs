@@ -12,7 +12,7 @@ test('使用干净的个人目录启动 MCP，离线排序不建项目，拒绝�
   const client=new Client({name:'qijing-stdio-test',version:'2.0.0'})
   try {
     await client.connect(new StdioClientTransport({command:process.execPath,args:[fileURLToPath(new URL('../server.mjs',import.meta.url))],env:{HOME:dir}}))
-    assert.equal(client.getServerVersion().version,'2.4.0')
+    assert.equal(client.getServerVersion().version,'2.4.1')
     const {tools}=await client.listTools()
     assert.deepEqual(tools.map(t=>t.name),['rank_models','canvas','generate_images','generate_video','review_media','record_review','record_decision','badcases','import_reference','download_asset','finish_production','canvas_status'])
     assert.equal(tools[0].annotations.readOnlyHint,true)
@@ -48,7 +48,7 @@ test('使用干净的个人目录启动 MCP，离线排序不建项目，拒绝�
 
 test('真实 stdio 接口能返回审核画面、记录意见、报价返工和恢复旧版',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'qijing-review-stdio-'))
-  const client=new Client({name:'review-stdio',version:'2.4.0'})
+  const client=new Client({name:'review-stdio',version:'2.4.1'})
   try {
     const moduleUrl=path=>JSON.stringify(new URL(path,import.meta.url).href)
     const code=[

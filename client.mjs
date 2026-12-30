@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { fileURLToPath } from 'node:url'
 import { readFileSync,writeFileSync,mkdirSync } from 'node:fs'
-const client=new Client({name:'qijing-local-check',version:'2.4.0'})
+const client=new Client({name:'qijing-local-check',version:'2.4.1'})
 await client.connect(new StdioClientTransport({command:process.execPath,args:[fileURLToPath(new URL('./server.mjs',import.meta.url))]}))
 try {
   const [name,args]=process.argv.slice(2)
